@@ -24,15 +24,9 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
   TileSize? _sizeFilter;
 
   Future<void> _pushSingleToHome(PinnedWidgetConfig cfg) async {
-    final msg = await widget.state.pinWidgetToHomeScreen(
-      config: cfg,
-      widgetToRender: TileRenderer.fromPinned(
-        config: cfg,
-        state: widget.state,
-        interactive: false,
-      ),
-      triggerSystemPinDialog: true,
-    );
+    final msg = cfg.androidWidgetId != null
+        ? await widget.state.updateExistingWidget(cfg)
+        : await widget.state.pinNewWidgetToHomeScreen(cfg);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -57,7 +51,6 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
             child: Row(
@@ -67,7 +60,7 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Your Collection',
+                        'Live Phone Data',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -109,8 +102,6 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
               ],
             ),
           ),
-
-          // Size Filter Pills
           SizedBox(
             height: 38,
             child: ListView(
@@ -136,8 +127,6 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-
-          // Pinned Widgets List
           Expanded(
             child: filtered.isEmpty
                 ? Center(
@@ -165,7 +154,7 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            'No widgets in this view yet',
+                            'No widgets pinned yet',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
@@ -176,7 +165,7 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Customize any tile from the gallery and pin it to your phone.',
+                            'Pick any tile from the gallery to pin it with live phone data.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
@@ -216,6 +205,8 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
                     itemBuilder: (_, idx) {
                       final cfg = filtered[idx];
                       final spec = TileCatalog.byId(cfg.tileId);
+                      final isPlaced = cfg.androidWidgetId != null &&
+                          cfg.androidWidgetId! > 0;
                       return StaggeredFadeSlide(
                         index: idx,
                         child: Container(
@@ -231,27 +222,25 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
                           ),
                           child: Column(
                             children: [
-                              Center(
-                                child: SizedBox(
-                                  width: cfg.size == TileSize.small2x2
-                                      ? 176
-                                      : double.infinity,
-                                  height: tileCardHeight(cfg.size),
-                                  child: TileRenderer.fromPinned(
-                                    config: cfg,
-                                    state: widget.state,
-                                    onTap: () {
-                                      Navigator.of(context).push(
-                                        tilecraftRoute(
-                                          WidgetCustomizerScreen(
-                                            state: widget.state,
-                                            spec: spec,
-                                            existingConfig: cfg,
-                                          ),
+                              SizedTileFrame(
+                                size: cfg.size,
+                                maxSmallWidth: 184,
+                                maxLargeWidth: 320,
+                                child: TileRenderer.fromPinned(
+                                  config: cfg,
+                                  state: widget.state,
+                                  useRealData: true,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      tilecraftRoute(
+                                        WidgetCustomizerScreen(
+                                          state: widget.state,
+                                          spec: spec,
+                                          existingConfig: cfg,
                                         ),
-                                      );
-                                    },
-                                  ),
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -275,12 +264,16 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
                                           ),
                                         ),
                                         Text(
-                                          '${cfg.size.label} · ${cfg.theme.label}',
+                                          isPlaced
+                                              ? '${cfg.size.label} · On Home (#${cfg.androidWidgetId})'
+                                              : '${cfg.size.label} · ${cfg.theme.label}',
                                           style: TextStyle(
                                             fontSize: 11.5,
-                                            color: isDark
-                                                ? Colors.white60
-                                                : AppColors.textSecondary,
+                                            color: isPlaced
+                                                ? AppColors.switchActive
+                                                : (isDark
+                                                    ? Colors.white60
+                                                    : AppColors.textSecondary),
                                           ),
                                         ),
                                       ],
@@ -288,11 +281,13 @@ class _MyWidgetsScreenState extends State<MyWidgetsScreen> {
                                   ),
                                   TextButton.icon(
                                     onPressed: () => _pushSingleToHome(cfg),
-                                    icon: const Icon(
-                                      Icons.push_pin_outlined,
+                                    icon: Icon(
+                                      isPlaced
+                                          ? Icons.sync_rounded
+                                          : Icons.push_pin_outlined,
                                       size: 16,
                                     ),
-                                    label: const Text('Pin'),
+                                    label: Text(isPlaced ? 'Sync' : 'Pin'),
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppColors.switchActive,
                                       textStyle: const TextStyle(

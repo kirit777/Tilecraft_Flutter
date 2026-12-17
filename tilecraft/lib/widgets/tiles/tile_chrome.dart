@@ -14,6 +14,7 @@ class TileRenderContext {
   final bool showLiveSeconds;
   final bool use24HourClock;
   final bool interactive;
+  final bool useRealData;
 
   const TileRenderContext({
     required this.spec,
@@ -24,7 +25,10 @@ class TileRenderContext {
     this.showLiveSeconds = true,
     this.use24HourClock = false,
     this.interactive = true,
+    this.useRealData = false,
   });
+
+  DateTime get displayNow => useRealData ? state.now : state.demoNow;
 
   bool get hasPhoto =>
       backgroundPhotoPath != null &&

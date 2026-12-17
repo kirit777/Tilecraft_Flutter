@@ -3,24 +3,30 @@ import '../../theme/app_theme.dart';
 import 'tile_chrome.dart';
 
 Widget buildWeatherTile(TileRenderContext ctx) {
+  final live = ctx.state.liveData;
+  final real = ctx.useRealData && live.hasWeather;
   switch (ctx.spec.id) {
     case 'sf_weather':
       return _SfWeatherTile(ctx: ctx);
     case 'air_quality':
+      final aqiVal = real && live.aqi > 0 ? '${live.aqi}' : '24';
+      final aqiUnit = real
+          ? (live.aqi <= 50 ? 'Good' : (live.aqi <= 100 ? 'Mod' : 'Poor'))
+          : 'Good';
       return MetricSmallTile(
         ctx: ctx,
-        topLeft: 'AQI · 2×2',
+        topLeft: real ? 'AQI · LIVE' : 'AQI · 2×2',
         topIcon: Icons.air_rounded,
-        value: '24',
-        unit: 'Good',
+        value: aqiVal,
+        unit: aqiUnit,
         title: 'Air Quality',
       );
     case 'uv_index':
       return MetricSmallTile(
         ctx: ctx,
         topIcon: Icons.wb_sunny_outlined,
-        value: '4',
-        unit: 'Moderate',
+        value: real ? '${live.uv}' : '4',
+        unit: real ? (live.uv <= 2 ? 'Low' : (live.uv <= 5 ? 'Mod' : 'High')) : 'Moderate',
         title: 'UV Index',
       );
     case 'five_day_outlook':
@@ -149,13 +155,21 @@ class _SfWeatherTile extends StatelessWidget {
       ('4P', Icons.air_rounded, '64°'),
     ];
 
+    final live = ctx.state.liveData;
+    final real = ctx.useRealData && live.hasWeather;
+    final cityName = real ? live.city : 'San Francisco';
+    final tempText = real ? '${live.tempC}°' : '68°';
+    final condText = real
+        ? '${live.condition} · H:${live.highC}° L:${live.lowC}°'
+        : 'Clear Sky · H:71° L:54°';
+
     if (ctx.isCompact) {
       return MetricSmallTile(
         ctx: ctx,
-        topLeft: 'SAN FRANCISCO',
+        topLeft: cityName.toUpperCase(),
         topIcon: Icons.wb_sunny_rounded,
-        value: '68°',
-        sublabel: 'Clear · H:71° L:54°',
+        value: tempText,
+        sublabel: condText,
         title: 'Weather & Sky',
       );
     }
@@ -172,18 +186,18 @@ class _SfWeatherTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'San Francisco',
+                    cityName,
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ctx.fg),
                   ),
                   Text(
-                    'Clear Sky · H:71° L:54°',
+                    condText,
                     style: TextStyle(fontSize: 11, color: ctx.subFg, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
             ),
             Text(
-              '68°',
+              tempText,
               style: AppTheme.mono(size: 32, color: ctx.accent, weight: FontWeight.w800),
             ),
           ],
@@ -387,38 +401,49 @@ class _SavedCitiesWeather extends StatelessWidget {
         TileTopMeta(left: 'SAVED CITIES WEATHER', color: ctx.subFg),
         const SizedBox(height: 10),
         Expanded(
-          child: GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: 1.5,
-            ),
-            itemCount: cities.length,
-            itemBuilder: (_, i) {
-              final c = cities[i];
-              return Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: ctx.innerBg, borderRadius: BorderRadius.circular(14)),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ctx.fg)),
-                          Text(c.$2, style: TextStyle(fontSize: 10, color: ctx.subFg)),
-                        ],
-                      ),
-                    ),
-                    Text(c.$3, style: AppTheme.mono(size: 18, color: ctx.fg)),
-                  ],
+          child: Column(
+            children: [
+              for (int r = 0; r < 2; r++) ...[
+                if (r > 0) const SizedBox(height: 8),
+                Expanded(
+                  child: Row(
+                    children: [
+                      for (int col = 0; col < 2; col++) ...[
+                        if (col > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: Builder(builder: (_) {
+                            final c = cities[r * 2 + col];
+                            return Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(color: ctx.innerBg, borderRadius: BorderRadius.circular(14)),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ctx.fg)),
+                                        Text(c.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: ctx.subFg)),
+                                      ],
+                                    ),
+                                  ),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(c.$3, style: AppTheme.mono(size: 18, color: ctx.fg)),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              );
-            },
+              ],
+            ],
           ),
         ),
       ],

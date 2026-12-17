@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
@@ -24,6 +27,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Real System Media Session Reader (reads active Spotify / YT Music / Player track) -->
+        <service
+            android:name=".TilecraftMediaListenerService"
+            android:label="Tilecraft Media Sync"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <!-- Small 2x2 Home Screen Widget -->
         <receiver
@@ -63,6 +77,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/tilecraft_widget_large" />
         </receiver>
+
+        <receiver
+            android:name=".TilecraftPinReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".TilecraftRefreshReceiver"
+            android:exported="false" />
+
+        <!-- Handles direct one-tap buttons on every Home Screen widget -->
+        <receiver
+            android:name=".TilecraftActionReceiver"
+            android:exported="false" />
 
         <meta-data
             android:name="flutterEmbedding"

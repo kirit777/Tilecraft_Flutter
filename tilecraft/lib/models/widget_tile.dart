@@ -62,6 +62,12 @@ extension TileSizeX on TileSize {
         TileSize.large4x4 => '4×4',
       };
 
+  double get aspectRatio => switch (this) {
+        TileSize.small2x2 => 1.0,
+        TileSize.medium4x2 => 2.08,
+        TileSize.large4x4 => 1.0,
+      };
+
   Size get renderLogicalSize => switch (this) {
         TileSize.small2x2 => const Size(190, 190),
         TileSize.medium4x2 => const Size(380, 185),
@@ -108,6 +114,7 @@ class WidgetTileSpec {
 
 class PinnedWidgetConfig {
   final String instanceId;
+  final int? androidWidgetId;
   final String tileId;
   final TileSize size;
   final TileThemeVariant theme;
@@ -118,6 +125,7 @@ class PinnedWidgetConfig {
 
   const PinnedWidgetConfig({
     required this.instanceId,
+    this.androidWidgetId,
     required this.tileId,
     required this.size,
     required this.theme,
@@ -129,6 +137,7 @@ class PinnedWidgetConfig {
 
   PinnedWidgetConfig copyWith({
     String? instanceId,
+    int? androidWidgetId,
     String? tileId,
     TileSize? size,
     TileThemeVariant? theme,
@@ -140,6 +149,7 @@ class PinnedWidgetConfig {
   }) {
     return PinnedWidgetConfig(
       instanceId: instanceId ?? this.instanceId,
+      androidWidgetId: androidWidgetId ?? this.androidWidgetId,
       tileId: tileId ?? this.tileId,
       size: size ?? this.size,
       theme: theme ?? this.theme,
@@ -153,6 +163,7 @@ class PinnedWidgetConfig {
 
   Map<String, dynamic> toJson() => {
         'instanceId': instanceId,
+        'androidWidgetId': androidWidgetId,
         'tileId': tileId,
         'size': size.index,
         'theme': theme.index,
@@ -165,6 +176,7 @@ class PinnedWidgetConfig {
   factory PinnedWidgetConfig.fromJson(Map<String, dynamic> json) {
     return PinnedWidgetConfig(
       instanceId: json['instanceId'] as String,
+      androidWidgetId: (json['androidWidgetId'] as num?)?.toInt(),
       tileId: json['tileId'] as String,
       size: TileSize.values[(json['size'] as int).clamp(0, 2)],
       theme: TileThemeVariant.values[(json['theme'] as int).clamp(0, 3)],

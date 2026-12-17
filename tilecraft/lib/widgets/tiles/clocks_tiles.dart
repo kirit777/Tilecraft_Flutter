@@ -4,6 +4,8 @@ import '../../theme/app_theme.dart';
 import 'tile_chrome.dart';
 
 Widget buildClockTile(TileRenderContext ctx) {
+  final s = ctx.state;
+  final real = ctx.useRealData;
   switch (ctx.spec.id) {
     case 'minimal_flip_clock':
       return _MinimalFlipClock(ctx: ctx);
@@ -14,14 +16,16 @@ Widget buildClockTile(TileRenderContext ctx) {
     case 'global_studio_board':
       return _GlobalStudioBoard(ctx: ctx);
     case 'tokyo_trip':
-      final days = DateTime(2027, 1, 14).difference(ctx.state.now).inDays.clamp(0, 999);
+      final title = real ? s.strVal('countdownTitle', 'Tokyo Trip') : 'Tokyo Trip';
+      final dateStr = real ? s.strVal('countdownDate', '2027-01-14') : '2027-01-14';
+      final days = real ? s.daysUntilIso(dateStr) : 29;
       return MetricSmallTile(
         ctx: ctx,
         topIcon: Icons.flight_takeoff_rounded,
         value: '$days',
         unit: 'days',
-        sublabel: 'Jan 14, 2027',
-        title: 'Tokyo Trip',
+        sublabel: dateStr,
+        title: title,
       );
     case 'binary_matrix':
       return _BinaryMatrix(ctx: ctx);
@@ -31,12 +35,13 @@ Widget buildClockTile(TileRenderContext ctx) {
       return MetricSmallTile(
         ctx: ctx,
         topIcon: Icons.alarm_rounded,
-        value: '06:30',
-        sublabel: 'In 7h 12m',
+        value: real ? s.strVal('alarmTime', '06:30') : '06:30',
+        sublabel: real ? 'Tap to open Clock' : 'In 7h 12m',
         title: 'Morning Alarm',
+        onInnerTap: real ? s.openAlarmApp : null,
       );
     case 'year_progress':
-      final now = ctx.state.now;
+      final now = ctx.displayNow;
       final doy = now.difference(DateTime(now.year, 1, 1)).inDays + 1;
       return MetricSmallTile(
         ctx: ctx,
@@ -49,30 +54,28 @@ Widget buildClockTile(TileRenderContext ctx) {
     case 'nixie_glow_bar':
       return _NixieGlowBar(ctx: ctx);
     case 'chronograph':
-      final sec = ctx.state.chronoSeconds;
-      final mm = (sec ~/ 60).toString().padLeft(2, '0');
-      final ss = (sec % 60).toString().padLeft(2, '0');
+      final sec = real ? s.chronoSeconds : 42;
       return MetricSmallTile(
         ctx: ctx,
-        topLeft: ctx.state.chronoRunning ? 'RUNNING' : 'TAP START',
-        topIcon: ctx.state.chronoRunning ? Icons.pause_circle_rounded : Icons.play_circle_rounded,
-        value: '$mm:$ss',
-        sublabel: ctx.state.chronoRunning ? 'Live stopwatch' : 'Tap to toggle',
+        topLeft: real && s.chronoRunning ? 'RUNNING' : 'TAP START',
+        topIcon: real && s.chronoRunning ? Icons.pause_circle_rounded : Icons.play_circle_rounded,
+        value: s.formatMmSs(sec),
+        sublabel: real ? (s.chronoRunning ? 'Live stopwatch' : 'Tap to start') : '00:42',
         title: 'Chronograph',
-        onInnerTap: ctx.state.toggleChrono,
+        onInnerTap: s.toggleChrono,
       );
     case 'sleep_cue':
       return MetricSmallTile(
         ctx: ctx,
         topIcon: Icons.bedtime_rounded,
-        value: '22:45',
+        value: real ? s.strVal('sleepCueTime', '22:45') : '22:45',
         sublabel: 'Wind down cue',
         title: 'Sleep Cue',
       );
     case 'sf_london_overlap':
       return _SfLondonOverlap(ctx: ctx);
     case 'week_tracker':
-      final now = ctx.state.now;
+      final now = ctx.displayNow;
       final week = ((now.difference(DateTime(now.year, 1, 1)).inDays + 7) ~/ 7);
       return MetricSmallTile(
         ctx: ctx,
@@ -83,33 +86,39 @@ Widget buildClockTile(TileRenderContext ctx) {
         title: 'Week Tracker',
       );
     case 'zulu_clock':
-      final utc = ctx.state.now.toUtc();
+      final utc = ctx.displayNow.toUtc();
       return MetricSmallTile(
         ctx: ctx,
         topLeft: 'UTC',
         topIcon: Icons.public_rounded,
-        value: ctx.state.formatClock(utc, use24h: true),
+        value: s.formatClock(utc, use24h: true),
         sublabel: 'Zulu Aviation',
         title: 'Zulu Clock',
       );
     case 'atelier_desk_clock':
       return _AtelierDeskClock(ctx: ctx);
     case 'quick_break':
+      final sec = real ? s.breakSeconds : 15 * 60;
       return MetricSmallTile(
         ctx: ctx,
+        topLeft: real && s.breakRunning ? 'RUNNING' : 'BREAK',
         topIcon: Icons.coffee_rounded,
-        value: '15m',
-        sublabel: 'Eye rest timer',
+        value: real ? s.formatMmSs(sec) : '15m',
+        sublabel: real ? 'Tap to toggle' : 'Eye rest timer',
         title: 'Quick Break',
+        onInnerTap: s.toggleBreakTimer,
       );
     case 'mayas_bday':
+      final title = real ? s.strVal('bdayTitle', "Maya's Bday") : "Maya's Bday";
+      final dateStr = real ? s.strVal('bdayDate', '2026-12-28') : '2026-12-28';
+      final days = real ? s.daysUntilIso(dateStr) : 12;
       return MetricSmallTile(
         ctx: ctx,
         topIcon: Icons.cake_rounded,
-        value: '12',
+        value: '$days',
         unit: 'days',
-        sublabel: 'Dec 28 · Reminder',
-        title: "Maya's Bday",
+        sublabel: dateStr,
+        title: title,
       );
     case 'dual_timers':
       return _DualTimers(ctx: ctx);
@@ -127,16 +136,20 @@ class _MinimalFlipClock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = ctx.state;
-    final timeStr = s.formatClock(s.now, use24h: ctx.use24HourClock);
-    final secStr = s.formatSeconds(s.now);
-    final dateBadge = '${s.weekdayShort(s.now)} ${s.now.day}';
+    final dt = ctx.displayNow;
+    final timeStr = s.formatClock(dt, use24h: ctx.use24HourClock);
+    final secStr = s.formatSeconds(dt);
+    final dateBadge = '${s.weekdayShort(dt)} ${dt.day}';
+    final locLabel = ctx.useRealData
+        ? '${s.liveData.city.toUpperCase()} · LIVE'
+        : 'SAN FRANCISCO · PST';
 
     if (ctx.isCompact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TileTopMeta(
-            left: 'SF · PST',
+            left: ctx.useRealData ? s.liveData.city.toUpperCase() : 'SF · PST',
             color: ctx.subFg,
             right: TilePill(
               text: dateBadge,
@@ -153,15 +166,9 @@ class _MinimalFlipClock extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(
-                  timeStr,
-                  style: AppTheme.mono(size: 30, color: ctx.fg),
-                ),
+                Text(timeStr, style: AppTheme.mono(size: 30, color: ctx.fg)),
                 if (ctx.showLiveSeconds)
-                  Text(
-                    secStr,
-                    style: AppTheme.mono(size: 13, color: ctx.accent),
-                  ),
+                  Text(secStr, style: AppTheme.mono(size: 13, color: ctx.accent)),
               ],
             ),
           ),
@@ -182,14 +189,10 @@ class _MinimalFlipClock extends StatelessWidget {
       children: [
         Row(
           children: [
-            TilePill(
-              text: ctx.size.shortLabel,
-              bg: ctx.innerBg,
-              fg: ctx.accent,
-            ),
+            TilePill(text: ctx.size.shortLabel, bg: ctx.innerBg, fg: ctx.accent),
             const Spacer(),
             Text(
-              'SAN FRANCISCO · PST',
+              locLabel,
               style: TextStyle(
                 color: ctx.subFg,
                 fontSize: 10,
@@ -238,21 +241,9 @@ class _MinimalFlipClock extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                TilePill(
-                  text: dateBadge,
-                  bg: AppColors.citrus,
-                  fg: AppColors.slate,
-                  fontSize: 10.5,
-                ),
+                TilePill(text: dateBadge, bg: AppColors.citrus, fg: AppColors.slate, fontSize: 10.5),
                 const SizedBox(height: 6),
-                Text(
-                  'Minimal Flip Clock',
-                  style: TextStyle(
-                    color: ctx.subFg,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Text('Minimal Flip Clock', style: TextStyle(color: ctx.subFg, fontSize: 11, fontWeight: FontWeight.w600)),
               ],
             ),
           ],
@@ -260,15 +251,12 @@ class _MinimalFlipClock extends StatelessWidget {
         if (ctx.isLarge)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: ctx.innerBg,
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: BoxDecoration(color: ctx.innerBg, borderRadius: BorderRadius.circular(14)),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${s.weekdayFull(s.now)}, ${s.monthShort(s.now)} ${s.now.day}',
+                  '${s.weekdayFull(dt)}, ${s.monthShort(dt)} ${dt.day}',
                   style: TextStyle(color: ctx.fg, fontSize: 12, fontWeight: FontWeight.w600),
                 ),
                 Row(
@@ -276,7 +264,7 @@ class _MinimalFlipClock extends StatelessWidget {
                     Icon(Icons.wb_sunny_rounded, size: 15, color: ctx.accent),
                     const SizedBox(width: 4),
                     Text(
-                      '68°F',
+                      ctx.useRealData && s.liveData.hasWeather ? '${s.liveData.tempC}°C' : '68°F',
                       style: AppTheme.mono(size: 12, color: ctx.fg),
                     ),
                   ],
@@ -301,11 +289,7 @@ class _SwissDial extends StatelessWidget {
         TileTopMeta(
           left: ctx.size.compactLabel,
           color: ctx.subFg,
-          right: Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: ctx.accent, shape: BoxShape.circle),
-          ),
+          right: Container(width: 8, height: 8, decoration: BoxDecoration(color: ctx.accent, shape: BoxShape.circle)),
         ),
         Expanded(
           child: Center(
@@ -315,7 +299,7 @@ class _SwissDial extends StatelessWidget {
                 padding: const EdgeInsets.all(6),
                 child: CustomPaint(
                   painter: AnalogDialPainter(
-                    now: ctx.state.now,
+                    now: ctx.displayNow,
                     ringColor: ctx.subFg.withAlpha(80),
                     handColor: ctx.fg,
                     accentColor: ctx.accent,
@@ -326,12 +310,7 @@ class _SwissDial extends StatelessWidget {
             ),
           ),
         ),
-        Text(
-          'Swiss Dial',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ctx.fg),
-        ),
+        Text('Swiss Dial', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ctx.fg)),
       ],
     );
   }
@@ -343,51 +322,35 @@ class _PomodoroTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final secs = ctx.state.pomodoroSeconds;
-    final mm = (secs ~/ 60).toString().padLeft(2, '0');
-    final ss = (secs % 60).toString().padLeft(2, '0');
-    final running = ctx.state.pomodoroRunning;
+    final secs = ctx.useRealData ? ctx.state.pomodoroSeconds : 25 * 60;
+    final running = ctx.useRealData && ctx.state.pomodoroRunning;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: ctx.interactive ? ctx.state.togglePomodoro : null,
-      onLongPress: ctx.interactive ? ctx.state.resetPomodoro : null,
+      onLongPress: ctx.interactive ? () => ctx.state.resetPomodoro() : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TileTopMeta(
             left: ctx.size.compactLabel,
             color: ctx.subFg,
-            right: Icon(
-              running ? Icons.pause_circle_filled_rounded : Icons.timer_outlined,
-              size: 16,
-              color: ctx.fg,
-            ),
+            right: Icon(running ? Icons.pause_circle_filled_rounded : Icons.timer_outlined, size: 16, color: ctx.fg),
           ),
           const Spacer(),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              '$mm:$ss',
-              style: AppTheme.mono(
-                size: ctx.isCompact ? 28 : 38,
-                weight: FontWeight.w800,
-                color: ctx.fg,
-              ),
-            ),
+            child: Text(ctx.state.formatMmSs(secs), style: AppTheme.mono(size: ctx.isCompact ? 28 : 38, weight: FontWeight.w800, color: ctx.fg)),
           ),
           Text(
-            running ? 'Focusing · Tap pause' : 'Deep Focus · Tap start',
+            running ? 'Running · Tap pause' : 'Deep Focus · Tap start',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: ctx.subFg),
           ),
           const Spacer(),
-          Text(
-            'Pomodoro',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ctx.fg),
-          ),
+          Text('Pomodoro', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ctx.fg)),
         ],
       ),
     );
@@ -400,7 +363,7 @@ class _GlobalStudioBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final utc = ctx.state.now.toUtc();
+    final utc = ctx.displayNow.toUtc();
     final cities = [
       ('NEW YORK', utc.subtract(const Duration(hours: 5)), true, false),
       ('LONDON', utc, false, false),
@@ -414,54 +377,44 @@ class _GlobalStudioBoard extends StatelessWidget {
         TileTopMeta(left: 'GLOBAL STUDIO BOARD', color: ctx.subFg),
         const SizedBox(height: 8),
         Expanded(
-          child: GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: 1.45,
-            ),
-            itemCount: cities.length,
-            itemBuilder: (_, i) {
-              final (name, dt, isDark, isLime) = cities[i];
-              final bg = isLime
-                  ? AppColors.citrus
-                  : (isDark ? AppColors.slate : ctx.innerBg);
-              final fg = isLime
-                  ? AppColors.slate
-                  : (isDark ? Colors.white : ctx.fg);
-              return Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(14),
+          child: Column(
+            children: [
+              for (int r = 0; r < 2; r++) ...[
+                if (r > 0) const SizedBox(height: 8),
+                Expanded(
+                  child: Row(
+                    children: [
+                      for (int col = 0; col < 2; col++) ...[
+                        if (col > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: Builder(builder: (_) {
+                            final (name, dt, isDark, isLime) = cities[r * 2 + col];
+                            final bg = isLime ? AppColors.citrus : (isDark ? AppColors.slate : ctx.innerBg);
+                            final fg = isLime ? AppColors.slate : (isDark ? Colors.white : ctx.fg);
+                            return Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: fg.withAlpha(180))),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(ctx.state.formatClock(dt, use24h: ctx.use24HourClock), style: AppTheme.mono(size: 22, color: fg)),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: fg.withAlpha(180),
-                      ),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        ctx.state.formatClock(dt, use24h: ctx.use24HourClock),
-                        style: AppTheme.mono(size: 20, color: fg),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+              ],
+            ],
           ),
         ),
       ],
@@ -475,7 +428,7 @@ class _BinaryMatrix extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = ctx.state.now;
+    final now = ctx.displayNow;
     final vals = [now.hour ~/ 10, now.hour % 10, now.minute ~/ 10, now.minute % 10];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -503,12 +456,7 @@ class _BinaryMatrix extends StatelessWidget {
           }).toList(),
         ),
         const Spacer(),
-        Text(
-          'Binary Matrix',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ctx.fg),
-        ),
+        Text('Binary Matrix', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ctx.fg)),
       ],
     );
   }
@@ -520,16 +468,18 @@ class _SolarDaylightArc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = ctx.state.now;
+    final now = ctx.displayNow;
     final mins = now.hour * 60 + now.minute;
     final pct = ((mins - 408) / (1039 - 408)).clamp(0.08, 0.92);
+    final sr = ctx.useRealData ? ctx.state.liveData.sunrise : '06:48';
+    final ss = ctx.useRealData ? ctx.state.liveData.sunset : '17:19';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TileTopMeta(
           left: 'SOLAR DAYLIGHT ARC',
           color: ctx.subFg,
-          right: TilePill(text: '10h 31m day', bg: AppColors.citrus, fg: AppColors.slate),
+          right: TilePill(text: ctx.useRealData ? ctx.state.liveData.city : '10h 31m day', bg: AppColors.citrus, fg: AppColors.slate),
         ),
         const Spacer(),
         SizedBox(
@@ -552,14 +502,14 @@ class _SolarDaylightArc extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('SUNRISE', style: TextStyle(fontSize: 9, color: ctx.subFg, fontWeight: FontWeight.w700)),
-                Text('06:48', style: AppTheme.mono(size: 13, color: ctx.fg)),
+                Text(sr, style: AppTheme.mono(size: 13, color: ctx.fg)),
               ],
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text('SUNSET', style: TextStyle(fontSize: 9, color: ctx.subFg, fontWeight: FontWeight.w700)),
-                Text('17:19', style: AppTheme.mono(size: 13, color: ctx.fg)),
+                Text(ss, style: AppTheme.mono(size: 13, color: ctx.fg)),
               ],
             ),
           ],
@@ -575,10 +525,8 @@ class _NixieGlowBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = ctx.state.now;
-    final hh = (ctx.use24HourClock ? now.hour : (now.hour % 12 == 0 ? 12 : now.hour % 12))
-        .toString()
-        .padLeft(2, '0');
+    final now = ctx.displayNow;
+    final hh = (ctx.use24HourClock ? now.hour : (now.hour % 12 == 0 ? 12 : now.hour % 12)).toString().padLeft(2, '0');
     final mm = now.minute.toString().padLeft(2, '0');
     return Row(
       children: [
@@ -600,10 +548,7 @@ class _NixieGlowBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.citrus.withAlpha(90)),
           ),
-          child: Text(
-            '$hh : $mm',
-            style: AppTheme.mono(size: 22, color: AppColors.citrus),
-          ),
+          child: Text('$hh : $mm', style: AppTheme.mono(size: 22, color: AppColors.citrus)),
         ),
       ],
     );
@@ -616,6 +561,9 @@ class _SfLondonOverlap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final utc = ctx.displayNow.toUtc();
+    final sf = ctx.state.formatClock(utc.subtract(const Duration(hours: 8)), use24h: true);
+    final lon = ctx.state.formatClock(utc, use24h: true);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -623,20 +571,12 @@ class _SfLondonOverlap extends StatelessWidget {
         TileTopMeta(
           left: 'TEAM SYNC',
           color: ctx.subFg,
-          right: TilePill(text: '8A–12P PST', bg: AppColors.citrus, fg: AppColors.slate),
+          right: TilePill(text: '$sf · $lon', bg: AppColors.citrus, fg: AppColors.slate),
         ),
-        Text(
-          'SF — London Overlap',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ctx.fg),
-        ),
+        Text('SF — London Overlap', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ctx.fg)),
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: 0.62,
-            minHeight: 8,
-            backgroundColor: ctx.innerBg,
-            color: AppColors.citrus,
-          ),
+          child: LinearProgressIndicator(value: 0.62, minHeight: 8, backgroundColor: ctx.innerBg, color: AppColors.citrus),
         ),
       ],
     );
@@ -650,6 +590,7 @@ class _AtelierDeskClock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = ctx.state;
+    final dt = ctx.displayNow;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -663,7 +604,7 @@ class _AtelierDeskClock extends StatelessWidget {
                   aspectRatio: 1,
                   child: CustomPaint(
                     painter: AnalogDialPainter(
-                      now: s.now,
+                      now: dt,
                       ringColor: ctx.subFg.withAlpha(70),
                       handColor: ctx.fg,
                       accentColor: ctx.accent,
@@ -680,18 +621,12 @@ class _AtelierDeskClock extends StatelessWidget {
                   children: [
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(
-                        s.formatClock(s.now, use24h: ctx.use24HourClock),
-                        style: AppTheme.mono(size: 32, color: ctx.fg),
-                      ),
+                      child: Text(s.formatClock(dt, use24h: ctx.use24HourClock), style: AppTheme.mono(size: 32, color: ctx.fg)),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${s.weekdayFull(s.now)} · ${s.monthShort(s.now)} ${s.now.day}',
-                      style: TextStyle(fontSize: 11.5, color: ctx.subFg, fontWeight: FontWeight.w600),
-                    ),
+                    Text('${s.weekdayFull(dt)} · ${s.monthShort(dt)} ${dt.day}', style: TextStyle(fontSize: 11.5, color: ctx.subFg, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 10),
-                    TilePill(text: 'NEXT ALARM 06:30', bg: ctx.innerBg, fg: ctx.fg),
+                    TilePill(text: 'NEXT ALARM ${ctx.useRealData ? s.strVal('alarmTime', '06:30') : '06:30'}', bg: ctx.innerBg, fg: ctx.fg),
                   ],
                 ),
               ),
@@ -709,6 +644,8 @@ class _DualTimers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = ctx.state;
+    final t1 = ctx.useRealData ? s.formatMmSs(s.dual1Seconds) : '03:45';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -717,15 +654,18 @@ class _DualTimers extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                decoration: BoxDecoration(color: AppColors.slate, borderRadius: BorderRadius.circular(14)),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Brew', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                    Text('03:45', style: AppTheme.mono(size: 14, color: AppColors.citrus)),
-                  ],
+              child: GestureDetector(
+                onTap: ctx.interactive ? s.toggleDualTimer : null,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  decoration: BoxDecoration(color: AppColors.slate, borderRadius: BorderRadius.circular(14)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Brew', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                      Text(t1, style: AppTheme.mono(size: 14, color: AppColors.citrus)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -756,8 +696,7 @@ class _WordClock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = ctx.state.now;
-    final words = _timeInWords(now);
+    final words = _timeInWords(ctx.displayNow);
     return Row(
       children: [
         Expanded(
@@ -767,12 +706,7 @@ class _WordClock extends StatelessWidget {
             children: [
               Text('WORD CLOCK', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: ctx.subFg)),
               const SizedBox(height: 4),
-              Text(
-                words,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ctx.fg, height: 1.15),
-              ),
+              Text(words, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ctx.fg, height: 1.15)),
             ],
           ),
         ),
@@ -782,10 +716,7 @@ class _WordClock extends StatelessWidget {
   }
 
   String _timeInWords(DateTime dt) {
-    const hours = [
-      'Twelve', 'One', 'Two', 'Three', 'Four', 'Five',
-      'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven'
-    ];
+    const hours = ['Twelve', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven'];
     final h = dt.hour % 12;
     final nextH = (dt.hour + 1) % 12;
     final m = dt.minute;
@@ -793,6 +724,6 @@ class _WordClock extends StatelessWidget {
     if (m < 23) return 'Quarter Past ${hours[h]}';
     if (m < 38) return 'Half Past ${hours[h]}';
     if (m < 53) return 'Quarter to ${hours[nextH]}';
-    return "Nearly ${hours[nextH]}";
+    return 'Nearly ${hours[nextH]}';
   }
 }

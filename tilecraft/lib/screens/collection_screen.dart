@@ -53,7 +53,6 @@ class CollectionScreen extends StatelessWidget {
           body: SafeArea(
             child: Column(
               children: [
-                // Header
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: Row(
@@ -130,7 +129,6 @@ class CollectionScreen extends StatelessWidget {
                   ),
                 ),
 
-                // Grid of 20 Live Tiles
                 Expanded(
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
@@ -144,8 +142,8 @@ class CollectionScreen extends StatelessWidget {
                           child: Row(
                             children: [
                               Expanded(
-                                child: SizedBox(
-                                  height: tileCardHeight(TileSize.small2x2),
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: row[0],
                                     state: state,
@@ -155,8 +153,8 @@ class CollectionScreen extends StatelessWidget {
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: SizedBox(
-                                  height: tileCardHeight(TileSize.small2x2),
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: row[1],
                                     state: state,
@@ -171,8 +169,9 @@ class CollectionScreen extends StatelessWidget {
                       final single = row.first;
                       return StaggeredFadeSlide(
                         index: idx,
-                        child: SizedBox(
-                          height: tileCardHeight(single.defaultSize),
+                        child: SizedTileFrame(
+                          size: single.defaultSize,
+                          maxSmallWidth: 184,
                           child: TileRenderer(
                             spec: single,
                             state: state,

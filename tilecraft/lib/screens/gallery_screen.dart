@@ -31,7 +31,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
     super.dispose();
   }
 
-  void _openCustomizer(WidgetTileSpec spec, {TileSize? size, TileThemeVariant? theme}) {
+  void _openCustomizer(
+    WidgetTileSpec spec, {
+    TileSize? size,
+    TileThemeVariant? theme,
+  }) {
     Navigator.of(context).push(
       tilecraftRoute(
         WidgetCustomizerScreen(
@@ -69,7 +73,6 @@ class _GalleryScreenState extends State<GalleryScreen> {
       bottom: false,
       child: CustomScrollView(
         slivers: [
-          // Header + Search Bar
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
@@ -145,7 +148,6 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  // Search Box
                   Container(
                     height: 46,
                     decoration: BoxDecoration(
@@ -194,7 +196,6 @@ class _GalleryScreenState extends State<GalleryScreen> {
             ),
           ),
 
-          // Live Search Results OR Curated Widget Studio Sections
           if (_query.isNotEmpty)
             _buildSearchSliver(isDark)
           else
@@ -210,8 +211,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       onSeeAll: () => _openCollection(TileCollection.clocks),
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: 144,
+                          SizedTileFrame(
+                            size: TileSize.medium4x2,
                             child: TileRenderer(
                               spec: TileCatalog.byId('minimal_flip_clock'),
                               state: state,
@@ -224,8 +225,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: SizedBox(
-                                  height: 164,
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: TileCatalog.byId('swiss_dial'),
                                     state: state,
@@ -237,8 +238,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: SizedBox(
-                                  height: 164,
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: TileCatalog.byId('pomodoro'),
                                     state: state,
@@ -264,8 +265,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       onSeeAll: () => _openCollection(TileCollection.weather),
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: 158,
+                          SizedTileFrame(
+                            size: TileSize.medium4x2,
                             child: TileRenderer(
                               spec: TileCatalog.byId('sf_weather'),
                               state: state,
@@ -278,8 +279,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: SizedBox(
-                                  height: 156,
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: TileCatalog.byId('air_quality'),
                                     state: state,
@@ -291,8 +292,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: SizedBox(
-                                  height: 156,
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: TileCatalog.byId('golden_hour'),
                                     state: state,
@@ -322,8 +323,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       onSeeAll: () => _openCollection(TileCollection.focus),
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: 146,
+                          SizedTileFrame(
+                            size: TileSize.medium4x2,
                             child: TileRenderer(
                               spec: TileCatalog.byId('todays_agenda'),
                               state: state,
@@ -335,8 +336,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          SizedBox(
-                            height: 108,
+                          SizedTileFrame(
+                            size: TileSize.medium4x2,
                             child: TileRenderer(
                               spec: TileCatalog.byId('screen_time_budget'),
                               state: state,
@@ -359,8 +360,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       onSeeAll: () => _openCollection(TileCollection.health),
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: 108,
+                          SizedTileFrame(
+                            size: TileSize.medium4x2,
                             child: TileRenderer(
                               spec: TileCatalog.byId('habit_streak_grid'),
                               state: state,
@@ -373,8 +374,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: SizedBox(
-                                  height: 156,
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: TileCatalog.byId('step_counter'),
                                     state: state,
@@ -388,8 +389,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: SizedBox(
-                                  height: 156,
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: TileCatalog.byId('hydration'),
                                     state: state,
@@ -415,8 +416,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       onSeeAll: () => _openCollection(TileCollection.media),
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: 108,
+                          SizedTileFrame(
+                            size: TileSize.medium4x2,
                             child: TileRenderer(
                               spec: TileCatalog.byId('now_playing'),
                               state: state,
@@ -429,8 +430,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: SizedBox(
-                                  height: 156,
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: TileCatalog.byId('device_power'),
                                     state: state,
@@ -444,8 +445,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: SizedBox(
-                                  height: 156,
+                                child: SizedTileFrame(
+                                  size: TileSize.small2x2,
                                   child: TileRenderer(
                                     spec: TileCatalog.byId('polaroid'),
                                     state: state,
@@ -500,8 +501,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (_, idx) {
           final spec = matches[idx];
-          return SizedBox(
-            height: tileCardHeight(spec.defaultSize),
+          return SizedTileFrame(
+            size: spec.defaultSize,
+            maxSmallWidth: 184,
             child: TileRenderer(
               spec: spec,
               state: widget.state,

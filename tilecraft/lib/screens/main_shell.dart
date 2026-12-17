@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import '../models/widget_tile.dart';
 import '../services/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/tile_ui.dart';
+import 'customizer_screen.dart';
 import 'gallery_screen.dart';
 import 'my_widgets_screen.dart';
 import 'settings_screen.dart';
@@ -16,6 +19,34 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.state.addListener(_checkPendingWidgetEdit);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkPendingWidgetEdit());
+  }
+
+  void _checkPendingWidgetEdit() {
+    final pending = widget.state.consumePendingEditorConfig();
+    if (pending == null || !mounted) return;
+    final spec = TileCatalog.byId(pending.tileId);
+    Navigator.of(context).push(
+      tilecraftRoute(
+        WidgetCustomizerScreen(
+          state: widget.state,
+          spec: spec,
+          existingConfig: pending,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.state.removeListener(_checkPendingWidgetEdit);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

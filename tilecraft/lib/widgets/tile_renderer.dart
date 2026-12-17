@@ -18,6 +18,7 @@ class TileRenderer extends StatelessWidget {
   final bool showLiveSeconds;
   final bool? use24HourClock;
   final bool interactive;
+  final bool useRealData;
   final VoidCallback? onTap;
 
   const TileRenderer({
@@ -30,6 +31,7 @@ class TileRenderer extends StatelessWidget {
     this.showLiveSeconds = true,
     this.use24HourClock,
     this.interactive = true,
+    this.useRealData = false,
     this.onTap,
   });
 
@@ -38,6 +40,7 @@ class TileRenderer extends StatelessWidget {
     required PinnedWidgetConfig config,
     required AppState state,
     bool interactive = true,
+    bool useRealData = true,
     VoidCallback? onTap,
   }) {
     return TileRenderer(
@@ -50,6 +53,7 @@ class TileRenderer extends StatelessWidget {
       showLiveSeconds: config.showLiveSeconds,
       use24HourClock: config.use24HourClock,
       interactive: interactive,
+      useRealData: useRealData,
       onTap: onTap,
     );
   }
@@ -69,6 +73,7 @@ class TileRenderer extends StatelessWidget {
       showLiveSeconds: showLiveSeconds,
       use24HourClock: use24h,
       interactive: interactive,
+      useRealData: useRealData,
     );
 
     final Widget body = switch (spec.collection) {
@@ -87,9 +92,42 @@ class TileRenderer extends StatelessWidget {
   }
 }
 
-/// Height helper matching Tilecraft's exact gallery proportions
-double tileCardHeight(TileSize size) => switch (size) {
-      TileSize.small2x2 => 164,
-      TileSize.medium4x2 => 142,
-      TileSize.large4x4 => 236,
-    };
+/// Enforces exact 2x2 (1:1), 4x2 (2.08:1), and 4x4 (1:1) proportions everywhere.
+class SizedTileFrame extends StatelessWidget {
+  final TileSize size;
+  final Widget child;
+  final double? maxSmallWidth;
+  final double? maxLargeWidth;
+
+  const SizedTileFrame({
+    super.key,
+    required this.size,
+    required this.child,
+    this.maxSmallWidth,
+    this.maxLargeWidth,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (size == TileSize.small2x2 && maxSmallWidth != null) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxSmallWidth!),
+          child: AspectRatio(aspectRatio: size.aspectRatio, child: child),
+        ),
+      );
+    }
+    if (size == TileSize.large4x4 && maxLargeWidth != null) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxLargeWidth!),
+          child: AspectRatio(aspectRatio: size.aspectRatio, child: child),
+        ),
+      );
+    }
+    return AspectRatio(
+      aspectRatio: size.aspectRatio,
+      child: child,
+    );
+  }
+}
